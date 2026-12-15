@@ -36,8 +36,7 @@ from Dolby, under their own terms.
 
 ## Start
 
-Download it with **Code**, **Download ZIP** at the top of this page, and unpack
-it anywhere.
+Download the latest zip from **Releases** on this page, and unpack it anywhere.
 
 Run `Editor.bat`, or drop an XML (or RPU), a ProRes or both on it. The first
 time, set the Dolby tools folder in **Settings**. With matching names
@@ -223,6 +222,15 @@ report helps:
 
 This log is not the start-up log above. It stays on this PC (about 2 MB at
 most); **Delete the log** removes it.
+
+## Known limits
+
+- L5 that changes inside a shot is not kept: each shot takes the bars of its
+  first frame.
+- A FEL film is analysed as the picture given. Bake the BL and EL into a ProRes
+  first for the full FEL picture.
+- The XML, RPU or project must be on this PC. The video can be read over the
+  LAN.
 
 ## Blanking and analysis
 
