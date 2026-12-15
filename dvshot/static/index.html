@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DoVi Shot Editor</title>
+<link rel="icon" href="dovi_shot_editor.ico">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div id="title-row">
+    <h1 id="title">DoVi Shot Editor</h1>
+    <span id="save-state" class="muted"></span>
+    <button id="open-button" type="button" title="Open another film">Open</button>
+    <button id="save-project" type="button" title="Saves the film as it is, without an XML or RPU (Ctrl+S)" disabled>Save project</button>
+    <button id="save" type="button" title="Writes new files next to the source, and checks them" disabled>Export XML / RPU</button>
+    <div id="windows-menu">
+      <button id="windows-button" type="button" title="Choose which windows are shown">Windows</button>
+      <div id="windows-list" hidden></div>
+    </div>
+    <button id="reset-layout" type="button" title="Put the windows back where they started">Reset layout</button>
+    <button id="settings-button" type="button" title="Where thumbnails are kept">Settings</button>
+    <button id="quit-button" type="button" title="Stop the editor">Quit</button>
+  </div>
+  <dl id="facts"></dl>
+  <p id="problems" hidden></p>
+  <p id="save-result" hidden></p>
+</header>
+
+<!-- Seven windows in seven places. The picture shares the top row with the
+     trims and, under them, the scopes, so all are in view without scrolling;
+     the shot strip runs under them.
+     Drag a window by its title onto
+     another window to swap them; drag the bar under a window to change its
+     height; drag the bar between two windows in a row to change their widths.
+     "Windows" (top right) shows or hides each window; a hidden window's place
+     closes up. data-hidden marks a window that starts hidden. -->
+<div id="layout">
+  <div class="columns" id="row-1">
+    <div class="stack">
+    <div class="slot" data-slot="top-left">
+      <section class="panel" id="picture-panel">
+        <div class="panel-head">
+          <h2 draggable="true">Picture</h2>
+          <label>Target <select id="target" class="target-select"></select></label>
+          <label title="Untick to see the frame straight from the video, with no mapping (M)"><input id="tone-mapping" type="checkbox" checked> Tone mapping</label>
+          <label title="The plain 8-bit picture, for a screen without HDR"><input id="sdr-picture" type="checkbox"> SDR</label>
+          <span id="render-info" class="muted"></span>
+        </div>
+        <div id="picture-box"><img id="picture" alt=""><img id="scope-picture" alt="" hidden><div id="blank-frame"><div id="blank-overlay" hidden></div></div><p id="picture-note" class="muted">Select a shot.</p></div>
+        <div id="frame-row" hidden>
+          <input id="frame" type="range" min="0" max="0" value="0">
+          <span id="frame-label"></span>
+        </div>
+        <p id="pq-note" class="muted" hidden>This target is an HDR (PQ) picture. A normal browser window shows it flat and dim; judge only the 100-nit target here.</p>
+        <div class="grip" title="Drag to change the height"></div>
+      </section>
+    </div>
+    <div class="pair">
+    <div class="slot" data-slot="top-left-3"></div>
+    <div class="slot" data-slot="top-left-4"></div>
+    </div>
+    <div class="slot" data-slot="top-left-2"></div>
+    </div>
+    <div class="splitter" title="Drag to change the widths"></div>
+    <div class="stack">
+    <div class="slot" data-slot="top-right">
+      <section class="panel" id="trims-panel">
+        <div class="panel-head">
+          <h2 draggable="true" id="trims-title">Trims</h2>
+          <label>Trim controls for <select id="trim-target" class="target-select"></select></label>
+          <button id="reset-shot" type="button" title="Put this shot back as it is in the source file" disabled>Reset shot</button>
+          <span id="trim-state" class="muted"></span>
+          <span id="trims-help" class="muted" title="Tone Detail is too subtle to see at this size, and only on the 100-nit target">double-click a name = back to source</span>
+        </div>
+        <p id="trims-note" class="muted">Select a shot.</p>
+        <p id="trims-wait" hidden></p>
+        <p id="trims-own" class="muted" hidden></p>
+        <div id="trims-body" hidden>
+          <div class="trim-columns">
+            <div>
+              <h3>Analysis</h3>
+              <div class="readout"><span>Min <b id="l1-min"></b></span><span>Max <b id="l1-max"></b></span><span>Avg <b id="l1-avg"></b></span></div>
+              <div id="analysis-sliders"></div>
+              <h3>Primary trims</h3>
+              <div id="primary-sliders"></div>
+            </div>
+            <div>
+              <h3>Saturations</h3>
+              <div id="saturation-sliders"></div>
+            </div>
+            <div>
+              <h3>Hues</h3>
+              <div id="hue-sliders"></div>
+            </div>
+          </div>
+        </div>
+        <div class="grip" title="Drag to change the height"></div>
+      </section>
+    </div>
+    <div class="pair">
+    <div class="slot" data-slot="top-right-2">
+      <section class="panel" id="scopes-panel">
+        <div class="panel-head">
+          <h2 draggable="true">Scopes</h2>
+          <select id="scope-kind" title="Which scope">
+            <option value="waveform">Waveform</option><option value="rgb">Waveform RGB</option>
+            <option value="parade">Parade</option><option value="vector">Vectorscope</option>
+            <option value="histogram">Histogram</option>
+          </select>
+          <label title="The scale in nits; untick for 10-bit (0-1023)"><input id="scope-nits" type="checkbox" checked> Nits</label>
+          <label title="How bright the trace is drawn"><input id="scope-gain" type="range" min="1" max="10" value="2" aria-label="Trace brightness"></label>
+          <label title="Count the black bars too"><input id="scope-full" type="checkbox"> Full frame</label>
+          <span id="scope-note" class="muted"></span>
+        </div>
+        <div id="scope-box"><canvas id="scope"></canvas></div>
+        <div class="grip" title="Drag to change the height"></div>
+      </section>
+    </div>
+    <div class="slot" data-slot="top-right-3">
+      <section class="panel" id="blanking-panel">
+        <div class="panel-head">
+          <h2 draggable="true" id="blanking-title" title="Edges in video pixels. Enter or the wheel applies.">Blanking (L5)</h2>
+          <button id="blank-reset" type="button" class="icon" title="Back to the film's shape">&#8634;</button>
+          <button id="blank-check" type="button" title="Check and move the edges on the full-size frame">Check</button>
+          <label title="Show the blanking on the picture"><input id="blank-show" type="checkbox" checked> Show</label>
+          <span id="blank-state" class="muted"></span>
+        </div>
+        <p id="blank-note" class="muted">Select a shot.</p>
+        <div id="blank-body" hidden>
+          <div id="blank-size-row" hidden title="The size of the film's video. The XML does not hold it.">
+            <label for="blank-size">Frame size</label>
+            <select id="blank-size">
+              <option value="">Choose...</option><option value="3840x2160">3840 x 2160</option><option value="1920x1080">1920 x 1080</option>
+              <option value="4096x2160">4096 x 2160</option><option value="2048x1080">2048 x 1080</option><option value="other">Other...</option>
+            </select>
+            <span id="blank-size-other" hidden><input id="blank-width" type="number" min="256" max="16384" step="2" aria-label="Width"> x <input id="blank-height" type="number" min="256" max="16384" step="2" aria-label="Height"> <button id="blank-size-use" type="button">Use</button></span>
+            <span class="muted">no video open</span>
+          </div>
+          <div class="blank-edges">
+            <label for="blank-top">Top</label><input id="blank-top" type="number" step="1" data-edge="top">
+            <label for="blank-right">Right</label><input id="blank-right" type="number" step="1" data-edge="right">
+            <button id="blank-picked" type="button" title="Ctrl or Shift + click shots on the strip to pick them">Copy to picked</button>
+            <label for="blank-bottom">Bottom</label><input id="blank-bottom" type="number" step="1" data-edge="bottom">
+            <label for="blank-left">Left</label><input id="blank-left" type="number" step="1" data-edge="left">
+            <button id="blank-all" type="button">Copy to all</button>
+          </div>
+          <p id="blank-now" class="muted"></p>
+          <p id="blank-cropped" class="muted" hidden><span></span> <button type="button">Change</button></p>
+        </div>
+        <div class="grip" title="Drag to change the height"></div>
+      </section>
+    </div>
+    </div>
+    <div class="slot" data-slot="top-right-4"></div>
+    </div>
+  </div>
+
+  <div class="slot" data-slot="strip">
+    <section class="panel" id="strip-panel">
+      <div class="panel-head">
+        <h2 draggable="true">Shot strip</h2>
+        <span id="film-label" class="muted">Click a shot, or click or drag the bar to move through the film.</span>
+        <span id="thumb-progress" class="muted"></span>
+        <button id="clear-thumbs" type="button" title="Remove this video's saved thumbnails and make them again" hidden>Clear thumbnails</button>
+      </div>
+      <div id="cut-tools">
+        <button id="cut-add" type="button" title="A new shot starts at the frame in the picture">Add cut here</button>
+        <button id="cut-remove" type="button" title="Join this shot to the one before it">Remove cut before shot</button>
+        <button id="cut-merge" type="button" title="Ctrl or Shift + click shots to pick several; neighbours become one shot">Merge picked shots</button>
+        <button id="cut-join" type="button" title="For a flash inside a shot: removes the cuts on both sides">Join shot with both neighbours</button>
+        <button id="cut-start" type="button" title="This shot starts at the frame in the picture">Start shot here</button>
+        <button id="cut-end" type="button" title="This shot ends at the frame in the picture">End shot here</button>
+        <span class="tool-group"><button id="undo" type="button" title="Ctrl+Z">Undo</button><button id="redo" type="button" title="Ctrl+Y">Redo</button></span>
+        <span class="tool-group"><select id="tuning" title="Analysis tuning used when shots are analysed again"></select>
+          <button id="analyse" type="button" title="Measure again the shots whose cuts changed, else the picked shots"></button>
+          <button id="analyse-all" type="button" title="Measure every shot again at this tuning (asks first); L8 trims stay">Analyse all</button></span>
+        <span id="cut-state" class="muted"></span>
+      </div>
+      <div id="strip"></div>
+      <canvas id="filmbar" title="Click or drag to move through the film"></canvas>
+      <div class="grip" title="Drag to change the height"></div>
+    </section>
+  </div>
+
+  <div class="slot" data-slot="middle">
+    <section class="panel" id="list-panel" data-hidden data-height="300">
+      <div class="panel-head">
+        <h2 draggable="true">Shot table</h2>
+        <label>Shorter than <input id="short" type="number" min="0" value="0"> frames</label>
+        <span id="count"></span>
+      </div>
+      <div id="table-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Start</th><th>Frame</th><th>Frames</th><th>Seconds</th>
+            <th>Min nits</th><th>Avg nits</th><th>Max nits</th><th>Edited</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="grip" title="Drag to change the height"></div>
+    </section>
+  </div>
+
+  <div class="columns" id="row-3">
+    <div class="slot" data-slot="bottom-left">
+      <section class="panel" id="detail">
+        <div class="panel-head"><h2 draggable="true" id="detail-title">Shot</h2></div>
+        <div id="detail-body"><p class="muted">Select a shot.</p></div>
+        <div class="grip" title="Drag to change the height"></div>
+      </section>
+    </div>
+    <div class="splitter" title="Drag to change the widths"></div>
+    <div class="slot" data-slot="bottom-right">
+      <section class="panel" id="graph-panel" data-hidden data-height="300">
+        <div class="panel-head">
+          <h2 draggable="true">Brightness per shot</h2>
+          <span class="legend"><i class="max"></i>max <i class="avg"></i>average <i class="min"></i>min</span>
+          <span id="hover">Move over the graph; click to select a shot.</span>
+        </div>
+        <canvas id="graph"></canvas>
+        <div class="grip" title="Drag to change the height"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<dialog id="open-dialog">
+  <h2>Open a film</h2>
+  <p class="muted">Choose the Dolby Vision XML (or RPU) and the ProRes it belongs to. With only one of them, the other is looked for beside it under the same name. An RPU always needs its ProRes. A saved project (.dvshot) knows its own video.</p>
+  <label class="path-row"><span>Dolby Vision XML, RPU or project</span><input id="open-xml" type="text" spellcheck="false"><button id="browse-xml" type="button">Browse</button></label>
+  <label class="path-row"><span>ProRes video</span><input id="open-video" type="text" spellcheck="false"><button id="browse-video" type="button">Browse</button></label>
+  <p id="open-tools" class="bad" hidden><span></span> <button id="open-settings" type="button">Settings</button></p>
+  <p id="open-error" class="bad"></p>
+  <div id="new-film" hidden>
+    <h3>No Dolby Vision XML for this video</h3>
+    <p>madVR can find its shots, and the editor makes a new film from them: every shot then waits for Analyse.
+      <b>These cuts are made automatically. Check them; some will need moving, adding or removing.</b></p>
+    <label class="path-row"><span>Mastering display</span><select id="new-film-mastering"></select></label>
+    <p id="new-film-from" class="muted path-note"></p>
+    <p class="muted small">Writes <span id="new-film-xml"></span> and madVR's <span id="new-film-meas"></span> beside the video.</p>
+    <progress id="new-film-bar" max="100" value="0" hidden></progress>
+    <p id="new-film-state" class="muted"></p>
+  </div>
+  <div class="dialog-buttons"><button id="open-cancel" type="button">Cancel</button><button id="new-film-go" type="button" hidden>Find shots with madVR</button><button id="open-go" type="button">Open</button></div>
+  <h3>Recent <button id="recent-clear" type="button" class="small-button" title="Empty the list (no file is touched)">Clear list</button></h3>
+  <ul id="recent"></ul>
+</dialog>
+
+<dialog id="cropped-dialog">
+  <h2>This video is cropped</h2>
+  <p id="cropped-what"></p>
+  <p>What is the exported XML and RPU for?</p>
+  <label class="cropped-choice"><input type="radio" name="cropped" value="full"> <span id="cropped-full"></span></label>
+  <div id="cropped-bars">
+    <label>Top <input type="number" min="0" step="1" data-bar="2"></label>
+    <label>Bottom <input type="number" min="0" step="1" data-bar="3"></label>
+    <label>Left <input type="number" min="0" step="1" data-bar="0"></label>
+    <label>Right <input type="number" min="0" step="1" data-bar="1"></label>
+    <p id="cropped-source" class="muted"></p>
+  </div>
+  <label class="cropped-choice"><input type="radio" name="cropped" value="video"> <span id="cropped-video"></span></label>
+  <p id="cropped-cut" class="warn" hidden></p>
+  <p id="cropped-error" class="warn" hidden></p>
+  <div class="dialog-buttons"><button id="cropped-ok" type="button">OK</button></div>
+</dialog>
+<dialog id="analyse-dialog">
+  <h2 id="analyse-title">Analysing</h2>
+  <progress id="analyse-bar" max="100" value="0"></progress>
+  <p><b id="analyse-percent">0 %</b> <span id="analyse-detail" class="muted">starting cm_analyze...</span></p>
+</dialog>
+<dialog id="settings-dialog">
+  <h2>Settings</h2>
+  <h3>Tools</h3>
+  <label class="path-row"><span>Dolby tools folder</span><input id="tools-folder" type="text" spellcheck="false"><button id="browse-tools" type="button">Browse</button></label>
+  <label class="path-row"><span>ffmpeg.exe (optional)</span><input id="ffmpeg-file" type="text" spellcheck="false"><button id="browse-ffmpeg" type="button">Browse</button></label>
+  <label class="path-row" title="madVR's, to find the shots of a video with no XML"><span>madMeasureHDR.exe (optional)</span><input id="madvr-file" type="text" spellcheck="false"><button id="browse-madvr" type="button">Browse</button></label>
+  <p class="muted small"><span id="tools-state"></span></p>
+  <label class="check-row" title="Don't use the NVIDIA card"><input id="cpu-only" type="checkbox"> CPU only</label>
+  <h3>Thumbnails</h3>
+  <label class="path-row"><span>Folder</span><input id="cache-folder" type="text" spellcheck="false"><button id="browse-cache" type="button">Browse</button></label>
+  <p class="small"><span id="cache-size" class="muted">...</span> <button id="cache-clear-unused" type="button" title="Only videos that are gone or have changed">Clear unused</button> <button id="cache-clear-all" type="button" title="Every film but the open one">Clear all</button> <button id="cache-use-default" type="button">Use the default folder</button></p>
+  <h3>Page</h3>
+  <label class="path-row"><span>Interface size</span><select id="ui-scale">
+    <option value="auto">Automatic: fit the window</option><option value="0.75">75 %</option><option value="0.8">80 %</option><option value="0.9">90 %</option>
+    <option value="1">100 %</option><option value="1.1">110 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option>
+    <option value="1.75">175 %</option><option value="2">200 %</option></select><span></span></label>
+  <label class="check-row"><input id="tooltips" type="checkbox"> Show tooltips</label>
+  <label class="check-row" title="Saves unsaved edits before the editor quits by itself"><input id="autosave" type="checkbox"> Auto-save project when idle</label>
+  <h3>Problems</h3>
+  <div class="check-row"><label class="check-row"><input id="diagnostic" type="checkbox"> Enable logging</label> <span id="diagnostic-state" class="muted"></span> <button id="diagnostic-report" type="button" title="Read it before you send it">Save a report</button> <button id="diagnostic-delete" type="button">Delete the log</button></div>
+  <p id="about" class="muted small"><span id="app-version"></span> &middot; <span id="port-state" title="Set in &quot;Editor.bat&quot;"></span></p>
+  <p id="settings-error" class="bad"></p>
+  <div class="dialog-buttons"><button id="settings-cancel" type="button">Cancel</button><button id="settings-save" type="button">Save</button></div>
+</dialog>
+
+<dialog id="check-dialog">
+  <div class="check-head">
+    <h2 id="check-title">Check blanking</h2>
+    <label title="Lifts the dark parts, so the edge stands out from the black bars">Lift <input id="check-gamma" type="range" min="1" max="4" step="0.1" value="2.5"> <span id="check-gamma-value">2.5</span></label>
+    <button id="check-prev" type="button" title="Frame before (Page Up)">&lsaquo;</button><span id="check-frame"></span><button id="check-next" type="button" title="Frame after (Page Down)">&rsaquo;</button>
+    <button id="check-fit" type="button">Fit</button><button id="check-one" type="button">1:1</button>
+    <span id="check-edge-buttons" title="The edge the arrow keys move; choosing one brings it into view">
+      <button type="button" data-edge="top" class="on">Top</button><button type="button" data-edge="right">Right</button><button type="button" data-edge="bottom">Bottom</button><button type="button" data-edge="left">Left</button>
+    </span>
+    <span id="check-edges" class="muted"></span>
+    <button id="check-close" type="button">Close</button>
+  </div>
+  <div id="check-view" tabindex="0"><div id="check-stage"><img id="check-picture" alt=""><div class="check-line" data-edge="top"></div><div class="check-line" data-edge="right"></div><div class="check-line" data-edge="bottom"></div><div class="check-line" data-edge="left"></div></div></div>
+  <p id="check-note" class="muted small"></p>
+</dialog>
+
+<script src="scale.js"></script>
+<script src="tooltips.js"></script>
+<script src="app.js"></script>
+<script src="trims.js"></script>
+<script src="cuts.js"></script>
+<script src="scopes.js"></script>
+<script src="blanking.js"></script>
+<script src="cropped.js"></script>
+<script src="check.js"></script>
+<script src="open.js"></script>
+<script src="layout.js"></script>
+</body>
+</html>
