@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as it should.
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings shows it.
+      placeholder: "0.0.6"
+    validations:
+      required: true
+  - type: dropdown
+    id: opened
+    attributes:
+      label: What did you open?
+      options:
+        - 4.0.2 XML
+        - 5.1.0 XML
+        - 2.0.5 XML (CM v2.9)
+        - RPU
+        - HDR10 video with no XML
+        - Project (.dvshot)
+        - XML alone, no video
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: >
+        Tick "Enable logging" in Settings, do it again, then "Save a report" and
+        drop the file here. Film names and folders are left out, but read it
+        before you post it, issues are public.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: "Edge, Chrome, Firefox..."
