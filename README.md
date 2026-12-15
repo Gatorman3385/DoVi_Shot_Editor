@@ -46,9 +46,9 @@ from Dolby, under their own terms.
   `x86_64-pc-windows-msvc` zip.
 - ffmpeg: [Windows builds](https://ffmpeg.org/download.html#build-windows).
 - madVR (video with no XML only):
-  [madVR_113b.zip](https://github.com/Gatorman3385/DoVi_Shot_Editor/releases/download/v0.0.6/madVR_113b.zip),
-  the build DoVi_Scripts uses. Put the `madvr` folder in the tools folder and
-  run its `install.bat` with admin rights.
+  [madVR_113b.zip](https://github.com/Gatorman3385/DoVi_Shot_Editor/releases/download/v0.0.6/madVR_113b.zip).
+  Put the `madvr` folder in the tools folder and run its `install.bat` with
+  admin rights.
 - LAV Filters (video with no XML only):
   [releases](https://github.com/Nevcairiel/LAVFilters/releases), the installer.
 
