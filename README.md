@@ -276,11 +276,17 @@ their size and can clear them).
 
 ## Credits
 
-- DoVi_Scripts, several methods here follow it.
+- [DoVi_Scripts](https://github.com/R3S3t9999/DoVi_Scripts) by R3S3t9999,
+  several methods here follow it.
+- Dolby's CM tools, `cm_analyze`, `cm_offline` and `metafier`.
 - `dovi_tool` by quietvoid, makes and edits the RPU.
-- madVR and ffmpeg.
+- `dovi_meta` by saindriches, opens an RPU.
+- madVR by madshi and LAV Filters by Nevcairiel, find the cuts in a video with
+  no XML.
+- FFmpeg.
 
-None of them is included here.
+Only madVR is offered here, unchanged and with its licence, as a separate
+download.
 
 ## License
 
