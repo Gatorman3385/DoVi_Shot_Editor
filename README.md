@@ -34,6 +34,28 @@ from Dolby, under their own terms.
   (**Settings**, **CPU only**, forces the CPU). Analysis is slower on the CPU,
   with the same results.
 
+## Getting the tools
+
+- Python: [python.org](https://www.python.org/downloads/).
+
+DoVi_Scripts users have the rest already: choose its tools folder in
+**Settings**. Otherwise:
+
+- Dolby's tools: from
+  [Dolby](https://customer.dolby.com/content-creation-and-delivery/dolby-vision-professional-tools),
+  free, with a Dolby account.
+- dovi_tool: [releases](https://github.com/quietvoid/dovi_tool/releases), the
+  `x86_64-pc-windows-msvc` zip.
+- dovi_meta: [releases](https://github.com/saindriches/dovi_meta/releases), the
+  `x86_64-pc-windows-msvc` zip.
+- ffmpeg: [Windows builds](https://ffmpeg.org/download.html#build-windows).
+- madVR (video with no XML only):
+  [madVR_113b.zip](https://github.com/Gatorman3385/DoVi_Shot_Editor/releases/download/v0.0.6/madVR_113b.zip),
+  the build DoVi_Scripts uses. Put the `madvr` folder in the tools folder and
+  run its `install.bat` with admin rights.
+- LAV Filters (video with no XML only):
+  [releases](https://github.com/Nevcairiel/LAVFilters/releases), the installer.
+
 ## Start
 
 Download the latest zip from **Releases** on this page, and unpack it anywhere.
