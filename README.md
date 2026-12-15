@@ -37,10 +37,6 @@ from Dolby, under their own terms.
 ## Getting the tools
 
 - Python: [python.org](https://www.python.org/downloads/).
-
-DoVi_Scripts users have the rest already: choose its tools folder in
-**Settings**. Otherwise:
-
 - Dolby's tools: from
   [Dolby](https://customer.dolby.com/content-creation-and-delivery/dolby-vision-professional-tools),
   free, with a Dolby account.
