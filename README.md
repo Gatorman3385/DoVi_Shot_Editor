@@ -58,8 +58,9 @@ Download the latest zip from **Releases** on this page, and unpack it anywhere.
 
 Run `Editor.bat`, or drop an XML (or RPU), a ProRes or both on it. The first
 time, set the Dolby tools folder in **Settings**. With matching names
-(`Film.xml` + `Film.mov`) one file is enough. Dropping files while it runs hands
-them to the open page. Start-up errors show in a message box.
+(`Film.xml` + `Film.mov`) one file is enough. While the editor is running, drop
+new files on `Editor.bat` to open them in it. Start-up errors show in a message
+box.
 
 Three lines at the top of `Editor.bat` can be changed in Notepad. Keep them when
 you update.
@@ -246,7 +247,8 @@ most); **Delete the log** removes it.
 - L5 that changes inside a shot is not kept: each shot takes the bars of its
   first frame.
 - A FEL film is analysed as the picture given. Bake the BL and EL into a ProRes
-  first for the full FEL picture.
+  first for the full FEL picture, with
+  [DoViBaker](https://github.com/erazortt/DoViBaker).
 - The XML, RPU or project must be on this PC. The video can be read over the
   LAN.
 

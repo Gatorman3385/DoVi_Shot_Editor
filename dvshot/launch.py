@@ -7,10 +7,11 @@ the editor on its Open screen):
     pythonw -m dvshot.launch [files...]
 
 If the editor is already running, the files are handed to it and its page is
-brought up; otherwise the editor is started here, with no console window. It
-runs until the page's Quit button is pressed, or, when the .bat sets
-DVSHOT_QUIT_MINUTES, until no tab has been open that long (unsaved edits keep
-it running unless Settings' auto-save is on).
+brought up (when the open film has unsaved changes, a Yes/No box asks first);
+otherwise the editor is started here, with no console window. It runs until
+the page's Quit button is pressed, or, when the .bat sets DVSHOT_QUIT_MINUTES,
+until no tab has been open that long (unsaved edits keep it running unless
+Settings' auto-save is on).
 
 It listens on DVSHOT_PORT (the .bat sets it; 8765 if not). When another
 program has that port it tries the next 19, then any free one, and writes the
@@ -82,6 +83,20 @@ def hand_over(port: int, xml, video) -> None:
             raise ValueError(json.loads(error.read()).get("error", "the editor refused the file"))
 
 
+def unsaved(port: int) -> bool:
+    """Has the film open in the running editor got unsaved changes?"""
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/app", timeout=10) as reply:
+        return bool(json.loads(reply.read()).get("unsaved"))
+
+
+def ask(question: str) -> bool:
+    """A Yes/No box. With no browser (the tests) there is no one to ask: No."""
+    if not BROWSER:
+        settings.log(question + " (no one to ask: kept)")
+        return False
+    return ctypes.windll.user32.MessageBoxW(None, question, "DoVi Shot Editor", 0x4 | 0x30) == 6   # Yes/No, warning; 6 = Yes
+
+
 def tell(message: str) -> None:
     settings.log(message)
     if BROWSER:
@@ -102,7 +117,8 @@ def main(files: list[str]) -> int:
             raise ValueError(problem)
         port = running_port()
         if port:
-            if xml:
+            if xml and (not unsaved(port) or ask("The open film has unsaved changes. "
+                                                     "Open the new film and lose them?")):
                 hand_over(port, xml, video)
             if BROWSER:
                 webbrowser.open(f"http://127.0.0.1:{port}/")
