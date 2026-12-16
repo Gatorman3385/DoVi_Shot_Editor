@@ -23,7 +23,8 @@ from Dolby, under their own terms.
 - Python 3.14 on the PATH, no extra packages. Other versions may work, but are
   not tested.
 - Dolby's tools in one folder: `cm_offline.exe` (picture), `cm_analyze.exe`
-  (Analyse), `metafier.exe` (check on Export).
+  (Analyse), `metafier.exe` (checks on Export, and opens a 5.1.0 XML or an
+  RPU).
 - `dovi_tool.exe` for the RPU on Export, and `dovi_meta.exe` to open an RPU, in
   that folder or on the PATH.
 - `ffmpeg.exe`, in that folder, on the PATH, or chosen in **Settings**.
@@ -92,9 +93,10 @@ long it waits before it quits by itself.
 
 **Save project** (Ctrl+S) at any point keeps the work without writing an XML.
 
-Trimming never needs Analyse. A shot waits for Analyse only when its cuts or its
-blanking change; a 4.0.2 shot that waits can still be trimmed (a reminder says
-the picture under the trims changes on re-analysis).
+A 4.0.2 shot can always be trimmed. It waits for Analyse only when its cuts or
+its blanking change, and its trims still work while it waits (a reminder says
+the picture under the trims changes on re-analysis). Shots from a 2.9 film or
+from madVR cuts are locked until analysed.
 
 ## Inputs
 
@@ -235,9 +237,9 @@ report helps:
 1. Tick **Enable logging** in **Settings**, and **Save**. It is off until then,
    and nothing is gathered while it is off.
 2. Do the thing that went wrong again.
-3. **Settings**, **Save a report**: a text file in your Downloads folder. Film
-   names, folders, your name and the PC's name are left out, but read it before
-   you post it, issues are public.
+3. **Settings**, **Save a report**: a text file, saved by the browser (normally
+   to Downloads). Film names, folders, your name and the PC's name are left out,
+   but read it before you post it, issues are public.
 
 This log is not the start-up log above. It stays on this PC (about 2 MB at
 most); **Delete the log** removes it.
