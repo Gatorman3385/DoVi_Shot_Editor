@@ -180,11 +180,21 @@ const PQ_TARGET_NOTE = $("pq-note").textContent;
 const PQ_SOURCE_NOTE = "Tone mapping is off: this is the HDR (PQ) picture straight from the video. A normal browser window shows it flat and dim.";
 const HDR_NOTE = "HDR picture: it shows right only with HDR turned on in Windows. Tick SDR if your screen has no HDR.";
 const HDR_SOURCE_NOTE = "Tone mapping is off: the HDR picture straight from the video. It shows right only with HDR turned on in Windows. Tick SDR if your screen has no HDR.";
+// Only Chrome-family browsers (Chrome, Edge and others built on the same engine,
+// which all have navigator.userAgentData) show the PQ PNG as HDR. Any other
+// browser gets this note in place of the HDR one, without naming it.
+const HDR_BROWSER = !!navigator.userAgentData;
+const OTHER_BROWSER_NOTE = "This browser may not show the HDR picture. Edge and Chrome do. Tick SDR, or choose Edge or Chrome in Settings.";
 try { $("sdr-picture").checked = localStorage.getItem("dvshot.sdr") === "1"; } catch (e) { /* private mode */ }
 let scopeUrl = null;
 
 function showPictureNote(mapped, hdr) {
   const t = film.targets.find((x) => x.id === Number($("target").value));
+  if (hdr && !HDR_BROWSER) {                                   // even the 100-nit target: the PNG is PQ
+    $("pq-note").textContent = OTHER_BROWSER_NOTE;
+    $("pq-note").hidden = false;
+    return;
+  }
   $("pq-note").textContent = hdr ? (mapped ? HDR_NOTE : HDR_SOURCE_NOTE) : mapped ? PQ_TARGET_NOTE : PQ_SOURCE_NOTE;
   $("pq-note").hidden = mapped && !(t && t.peak > 100);       // the 100-nit target needs no note, HDR or not
 }

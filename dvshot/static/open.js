@@ -150,6 +150,7 @@ async function showSettings() {
   $("madvr-file").value = app.madvr_choice;
   $("madvr-file").placeholder = app.madvr && !app.madvr_choice ? "found: " + app.madvr : "";
   $("cpu-only").checked = !!app.cpu_only;
+  showBrowserChoice();
   $("autosave").checked = !!app.autosave;
   $("tooltips").checked = app.tooltips !== false;
   $("diagnostic").checked = !!app.diagnostic;
@@ -181,6 +182,56 @@ settingsBrowse("browse-cache", "folder", "cache-folder");
 settingsBrowse("browse-tools", "tools", "tools-folder");
 settingsBrowse("browse-ffmpeg", "ffmpeg", "ffmpeg-file");
 settingsBrowse("browse-madvr", "madvr", "madvr-file");
+settingsBrowse("browse-browser", "browser", "browser-program");
+
+// ---- the browser the editor opens in --------------------------------------
+// The default browser, then Edge and Chrome where they are installed, then any program.
+const BROWSER_NAMES = { edge: "Edge", chrome: "Chrome" };
+function showBrowserChoice() {
+  const browsers = app.browsers || {}, chosen = app.browser || "";
+  const named = Object.keys(BROWSER_NAMES).filter((key) => browsers[key] || chosen === key);
+  $("browser-choice").innerHTML = '<option value="">The default browser</option>'
+    + named.map((key) => `<option value="${key}">${BROWSER_NAMES[key]}</option>`).join("")
+    + '<option value="other">Another program</option>';
+  const other = chosen !== "" && !(chosen in BROWSER_NAMES);
+  $("browser-choice").value = other ? "other" : chosen;
+  $("browser-program").value = other ? chosen : "";
+  $("browser-program-row").hidden = !other;
+}
+$("browser-choice").addEventListener("change", () => { $("browser-program-row").hidden = $("browser-choice").value !== "other"; });
+function chosenBrowser() {
+  const value = $("browser-choice").value;
+  return value === "other" ? $("browser-program").value.trim() : value;
+}
+
+// "Open in Edge now": the same page in the new browser. This tab steps aside
+// only once the new page has loaded (the server counts page loads); a browser
+// that never comes leaves this tab working. A page cannot close a tab it did
+// not open, so it asks the user to.
+let browserWait = 20000;                               // ms; the browser check makes it short
+async function moveToBrowser() {
+  let reply;
+  try { reply = await post("/api/open_browser", {}); } catch (error) { alert(error.message); return; }
+  const until = Date.now() + browserWait;
+  while (Date.now() < until) {
+    await new Promise((done) => setTimeout(done, 500));
+    try {
+      const now = await (await fetch("/api/app")).json();
+      if (now.page_loads > reply.loads) return stepAside(reply.name);
+    } catch (error) { /* try again */ }
+  }
+  alert(`${reply.name} did not open the editor. This tab keeps working.`);
+}
+function stepAside(name) {
+  window.fetch = () => new Promise(() => {});         // nothing more goes to the editor from this tab
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  document.body.innerHTML = "";
+  const note = document.createElement("p");
+  note.id = "stepped-aside";
+  note.textContent = `The editor is open in ${name} now. You can close this tab.`;
+  document.body.append(note);
+  document.title = "DoVi Shot Editor (moved)";
+}
 $("cache-use-default").addEventListener("click", () => { $("cache-folder").value = app.default_cache_folder; });
 $("settings-cancel").addEventListener("click", () => $("settings-dialog").close());
 $("settings-save").addEventListener("click", async () => {
@@ -194,6 +245,8 @@ $("settings-save").addEventListener("click", async () => {
   if ($("autosave").checked !== !!app.autosave) change.autosave = $("autosave").checked;
   if ($("diagnostic").checked !== !!app.diagnostic) change.diagnostic = $("diagnostic").checked;
   if ($("tooltips").checked !== (app.tooltips !== false)) change.tooltips = $("tooltips").checked;
+  const browserBefore = app.browser || "";
+  if (chosenBrowser() !== browserBefore) change.browser = chosenBrowser();
   try {
     app = await post("/api/settings", change);
     try { localStorage.setItem("dvshot.scale", $("ui-scale").value); } catch (e) { /* private mode */ }
@@ -205,6 +258,10 @@ $("settings-save").addEventListener("click", async () => {
     if (app.open && film && film.video && (folder !== before || toolsMoved)) restartThumbs();
     if (app.open && film && film.video && toolsMoved && selected !== null) requestPicture();
     if ($("open-dialog").open) showToolsNote();
+    if (app.browser && app.browser !== browserBefore) {
+      const name = BROWSER_NAMES[app.browser] || fileName(app.browser).replace(/\.exe$/i, "");
+      if (confirm(`Open the editor in ${name} now? This tab will step aside.`)) moveToBrowser();
+    }
   } catch (error) {
     $("settings-error").textContent = error.message;
   }

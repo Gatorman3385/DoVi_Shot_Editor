@@ -82,6 +82,11 @@ you update.
 **Quit** (top right) stops it at once. **Settings** shows the address and how
 long it waits before it quits by itself.
 
+The page opens in your default browser. To use another one, choose it in
+**Settings**, **Browser**: Edge, Chrome or any program. After **Save** it offers
+to open the editor there at once, with your work as it is; the old tab then says
+it can be closed.
+
 ## Workflow
 
 1. **Open** the XML (or RPU) and video, or the video alone (see Inputs).
@@ -156,7 +161,8 @@ when shots that do not wait for Analyse have no L2 for them yet.
   after, Home / End to the first / last frame. The picture is HDR, a lossless
   16-bit PQ PNG: with HDR on in Windows, Edge or Chrome shows it as HDR, the
   100-nit target at its 100 nits. Without HDR the HDR targets look flat and dim;
-  tick **SDR** for the plain picture (it is remembered). Untick **Tone mapping**
+  tick **SDR** for the plain picture (it is remembered). Other browsers, such as
+  Firefox, may not show it as HDR: the note under the picture says so. Untick **Tone mapping**
   (or press M) to see the frame straight from the video, with no mapping.
 - **Trims**: Level 8 per shot and target with Resolve's names, plus Mid Tone
   Offset (L3). Tone Detail only touches fine detail, on the 100-nit target; even

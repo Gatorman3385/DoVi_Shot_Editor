@@ -9,7 +9,8 @@ DVSHOT_SETTINGS environment variable names another file; the tests use that).
     ffmpeg         ffmpeg.exe, only to override the one found by itself
                    (in the tools folder, else on the PATH)
     autosave       save the project (not an export) before quitting by itself (default off)
-    recent         the films opened last, newest first
+    browser        where the page opens: "edge", "chrome", a program, or none = the default browser
+    recent        the films opened last, newest first
 
 Also here: pair(), which works out which Dolby Vision XML and which video
 belong together when only one of them (or both, in any order) is given.
@@ -311,6 +312,98 @@ def set_autosave(on: bool) -> None:
     else:
         data.pop("autosave", None)
     _save(data)
+
+
+# ---- the browser the page opens in (Settings, Browser) ----------------------
+# Only Edge and Chrome show the picture as HDR (a 16-bit PQ PNG), so they are
+# offered by name; any other program can be chosen too.
+BROWSER_NAMES = {"edge": "Edge", "chrome": "Chrome"}
+_WINDOWS_BROWSERS = {"edge": ("msedge.exe", r"Microsoft\Edge\Application"),
+                     "chrome": ("chrome.exe", r"Google\Chrome\Application")}
+
+
+def _app_path(exe: str) -> str:
+    """Where Windows says a program is installed (App Paths), or ''."""
+    try:
+        import winreg
+    except ImportError:
+        return ""
+    for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(root, rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exe}") as key:
+                path = _clean(winreg.QueryValue(key, None))
+        except OSError:
+            continue
+        if path and Path(path).is_file():
+            return path
+    return ""
+
+
+def browser_programs() -> dict:
+    """Edge and Chrome where they are installed: {"edge": path, "chrome": path}."""
+    found = {}
+    for key, (exe, folder) in _WINDOWS_BROWSERS.items():
+        places = [os.environ.get(name) for name in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")]
+        path = _app_path(exe) or next((str(Path(p) / folder / exe) for p in places
+                                       if p and (Path(p) / folder / exe).is_file()), "")
+        if path:
+            found[key] = path
+    return found
+
+
+def browser() -> str:
+    """The chosen browser: "edge", "chrome", a program's path, or '' (the default browser)."""
+    choice = load().get("browser", "")
+    return choice if isinstance(choice, str) else ""
+
+
+def set_browser(choice: str) -> None:
+    """Remember where the page opens ('' = the default browser)."""
+    data = load()
+    choice = _clean(choice)
+    if not choice:
+        data.pop("browser", None)
+        return _save(data)
+    if choice not in BROWSER_NAMES:
+        if not Path(choice).is_file():
+            raise SettingsError(f"That program does not exist: {choice}")
+        choice = str(Path(choice))
+    elif choice not in browser_programs():
+        raise SettingsError(f"{BROWSER_NAMES[choice]} was not found on this PC.")
+    data["browser"] = choice
+    _save(data)
+
+
+def browser_name(choice: str | None = None) -> str:
+    """For the page's words: "Edge", "Chrome", the program's name, or "the default browser"."""
+    choice = browser() if choice is None else choice
+    return BROWSER_NAMES.get(choice) or (Path(choice).stem if choice else "the default browser")
+
+
+def browser_command(url: str, choice: str | None = None) -> list[str] | None:
+    """The command that opens url in the chosen browser; None = the default
+    browser (also when the chosen one is no longer there)."""
+    choice = browser() if choice is None else choice
+    program = browser_programs().get(choice) if choice in BROWSER_NAMES else choice
+    if not program or not Path(program).is_file():
+        return None
+    return [program, url]
+
+
+def open_page(url: str) -> None:
+    """Open the editor's page in the chosen browser (Settings), else the default one."""
+    import webbrowser
+    command = browser_command(url)
+    if command:
+        try:
+            subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             close_fds=True, creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+            return
+        except OSError as error:
+            log(f"{browser_name()} could not be started ({error}): the default browser is used")
+    elif browser():
+        log(f"{browser_name()} was not found: the default browser is used")
+    webbrowser.open(url)          # the browser Windows has set as the default
 
 
 def diagnostic() -> bool:

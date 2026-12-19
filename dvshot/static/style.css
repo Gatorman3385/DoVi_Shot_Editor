@@ -248,7 +248,7 @@ dialog h3 { font-size: 12px; color: var(--muted); margin: 16px 0 4px; text-trans
 .path-row input { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 #open-error, #settings-error { min-height: 1.4em; margin: 6px 0; }
-#open-cancel[hidden] { display: none; }
+#open-cancel[hidden], #browser-program-row[hidden] { display: none; }
 #recent { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; }
 #recent li { display: flex; gap: 4px; align-items: stretch; }
 #recent .recent-open { flex: 1 1 auto; min-width: 0; display: flex; justify-content: space-between; gap: 16px; padding: 5px 8px; margin: 2px 0; text-align: left; }

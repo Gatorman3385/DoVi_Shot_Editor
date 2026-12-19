@@ -30,7 +30,6 @@ import sys
 import traceback
 import urllib.error
 import urllib.request
-import webbrowser
 from pathlib import Path
 
 from . import diag, settings
@@ -121,7 +120,7 @@ def main(files: list[str]) -> int:
                                                      "Open the new film and lose them?")):
                 hand_over(port, xml, video)
             if BROWSER:
-                webbrowser.open(f"http://127.0.0.1:{port}/")
+                settings.open_page(f"http://127.0.0.1:{port}/")     # Settings' browser, else the default
             return 0
         from .server import serve              # imported late: starting is quicker when only handing over
         try:

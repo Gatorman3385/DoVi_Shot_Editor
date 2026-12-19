@@ -29,7 +29,6 @@ import sys
 import tempfile
 import threading
 import time
-import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -1597,6 +1596,8 @@ def make_server(xml_path=None, port=0, video=None, fill_thumbs: bool = False) ->
                 if path == "/api/thumbs":
                     return self._json(200, editor.thumbs.progress() if editor.thumbs else {"ready": 0, "total": 0, "filling": False})
             name = "index.html" if path == "/" else path.lstrip("/")
+            if name == "index.html":
+                self.server.page_loads += 1                  # a tab opened or reloaded the page
             target = (STATIC / name).resolve()
             # Only plain files directly inside the static folder are served.
             if target.parent != STATIC or target.suffix not in TYPES or not target.is_file():
@@ -1609,6 +1610,7 @@ def make_server(xml_path=None, port=0, video=None, fill_thumbs: bool = False) ->
             actions = {"/api/open": server.open_from_page, "/api/new_film": server.new_film,
                        "/api/browse": browse, "/api/settings": server.change_settings,
                        "/api/quit": server.quit, "/api/recent": server.change_recent,
+                       "/api/open_browser": server.open_browser,
                        "/api/cache": server.thumb_cache, "/api/diagnostic": server.change_log}
             if editor:
                 actions.update({"/api/trim": editor.trim, "/api/reset": editor.reset, "/api/save": lambda body: editor.save(),
@@ -1680,6 +1682,8 @@ class EditorServer(ThreadingHTTPServer):
     port_asked = 0            # the port it was asked for; server_address has the one it got
     quit_minutes = 0.0        # quit by itself after this long with no page (0 = never; the .bat sets it)
     last_seen = 0.0           # time.monotonic() of the last request from a page
+    page_loads = 0            # times the page itself was loaded: "Open in Edge now" waits for the next one
+    opens_browsers = False    # serve() with a browser; never in the tests
     _decided = None           # last_seen when idle_check last kept it running: said once, not every check
 
     @property
@@ -1706,6 +1710,7 @@ class EditorServer(ThreadingHTTPServer):
             "port": self.server_address[1], "port_asked": self.port_asked, "quit_minutes": self.quit_minutes,
             "autosave": settings.autosave(), "tooltips": settings.tooltips(),
             "diagnostic": settings.diagnostic(), "diagnostic_size": diag.size(),
+            "browser": settings.browser(), "browsers": settings.browser_programs(), "page_loads": self.page_loads,
             **settings.tools_state(),
         }
 
@@ -1904,6 +1909,10 @@ class EditorServer(ThreadingHTTPServer):
             if not isinstance(body["autosave"], bool):
                 raise BadRequest("autosave must be true or false")
             settings.set_autosave(body["autosave"])
+        if "browser" in body:                     # where the page opens next time ("Open in ... now" is its own request)
+            if not isinstance(body["browser"], str):
+                raise BadRequest("browser must be text")
+            settings.set_browser(body["browser"])
         if "madvr" in body:                       # only used to find shots: nothing to restart
             if not isinstance(body["madvr"], str):
                 raise BadRequest("madvr must be text")
@@ -1918,6 +1927,15 @@ class EditorServer(ThreadingHTTPServer):
         if moved and self.editor and self.editor.thumbs:      # thumbnails that failed for want of a tool are tried again
             self.editor.thumbs.restart()
         return self.app_state()
+
+    def open_browser(self, body: dict) -> dict:
+        """Settings' "Open in Edge now": the same page in the chosen browser.
+        Answers the page-load count before it, so the old tab can wait for the
+        new page to arrive before it steps aside. The tests never open one."""
+        loads = self.page_loads
+        if self.opens_browsers:
+            settings.open_page(f"http://127.0.0.1:{self.server_address[1]}/")
+        return {"loads": loads, "name": settings.browser_name()}
 
     def change_log(self, body: dict) -> dict:
         """Settings' diagnostic log: {"delete": true} removes it."""
@@ -1954,6 +1972,7 @@ PICKERS = {
     "tools": 'askdirectory(title="Folder with the Dolby tools (cm_offline.exe)", initialdir=start)',
     "ffmpeg": 'askopenfilename(title="ffmpeg.exe", filetypes=[("ffmpeg", "ffmpeg.exe"), ("Programs", "*.exe")], initialdir=start)',
     "madvr": 'askopenfilename(title="madVR madMeasureHDR.exe", filetypes=[("madMeasureHDR", "madMeasureHDR.exe"), ("Programs", "*.exe")], initialdir=start)',
+    "browser": 'askopenfilename(title="Browser to open the editor in", filetypes=[("Programs", "*.exe")], initialdir=start)',
 }
 
 
@@ -2002,8 +2021,9 @@ def serve(xml=None, video=None, port=8765, browser: bool = True, quit_minutes: f
 
     if quit_minutes:
         threading.Thread(target=watch, daemon=True).start()
+    server.opens_browsers = browser
     if browser:
-        webbrowser.open(address)          # the browser Windows has set as the default
+        settings.open_page(address)       # Settings' browser, else the one Windows has as the default
     try:
         server.serve_forever()
     except KeyboardInterrupt:
