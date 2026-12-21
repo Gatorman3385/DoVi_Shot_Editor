@@ -52,14 +52,68 @@ def find_cm_analyze() -> Path:
     return tool
 
 
+def _probe(ffmpeg, video) -> str:
+    """What `ffmpeg -i` says about the video (its stderr)."""
+    return subprocess.run([str(ffmpeg), "-hide_banner", "-i", str(video)], capture_output=True, text=True,
+                          errors="replace", creationflags=NO_WINDOW).stderr
+
+
 def video_size(ffmpeg, video) -> tuple[int, int]:
     """(width, height) of the video, read with ffmpeg."""
-    result = subprocess.run([str(ffmpeg), "-hide_banner", "-i", str(video)], capture_output=True, text=True,
-                            errors="replace", creationflags=NO_WINDOW)
-    found = re.search(r"Video:.*?\b(\d{3,5})x(\d{3,5})\b", result.stderr)
+    found = re.search(r"Video:.*?\b(\d{3,5})x(\d{3,5})\b", _probe(ffmpeg, video))
     if not found:
         raise PreviewError(f"could not read the picture size of {Path(video).name}")
     return int(found.group(1)), int(found.group(2))
+
+
+# Colour tags (found 2026-12-21): cm_analyze reads the video's own tags and
+# ignores --source-format where they differ. The same 60 frames gave L1 max
+# 0.650 tagged BT.2020, 0.646 tagged P3 and 0.508 with no tags at all (read as
+# BT.709). The pieces the editor crops are tagged BT.2020 (crop_command), so a
+# wrongly tagged video is also measured two ways. Warn only; the video is the
+# user's and is never changed.
+EXPECTED_TAGS = ("bt2020nc", "bt2020", "smpte2084")             # matrix / primaries / transfer, as ffmpeg names them
+_COLOUR_NAMES = {"bt709", "bt470bg", "smpte170m", "smpte240m", "bt2020nc", "bt2020c", "bt2020", "unknown",
+                 "fcc", "ycgco", "gbr", "ictcp", "smpte2085", "chroma-derived-nc", "chroma-derived-c"}
+_PLAIN = {"bt709": "BT.709", "bt2020": "BT.2020", "smpte432": "P3 (D65)", "smpte431": "P3 (DCI)",
+          "smpte2084": "PQ", "arib-std-b67": "HLG", "bt470bg": "BT.601", "smpte170m": "BT.601"}
+
+
+def colour_tags(probe: str) -> tuple[str, str, str] | None:
+    """(matrix, primaries, transfer) from `ffmpeg -i`'s video line, e.g.
+    "yuv422p10le(tv, bt2020nc/bt2020/smpte2084, progressive)"; ffmpeg writes one
+    name when all three are the same. None: the video has no colour tags."""
+    found = re.search(r"Video:.*?, ([a-z0-9]+)\(([^)]*)\)", probe)
+    if not found:
+        return None
+    for part in (p.strip() for p in found.group(2).split(",")):
+        if part.count("/") == 2:
+            matrix, primaries, transfer = part.split("/")
+            return matrix, primaries, transfer
+        if part in _COLOUR_NAMES and part != "unknown":
+            return part, part, part
+    return None
+
+
+def colour_note(tags: tuple[str, str, str] | None) -> str | None:
+    """The warning for a video not tagged BT.2020 PQ, or None."""
+    if tags is None:
+        return ("This video has no colour tags. cm_analyze then reads it as BT.709, so Analyse measures it "
+                "wrongly. Make the ProRes tagged BT.2020 (PQ).")
+    if tuple(tags) == EXPECTED_TAGS:
+        return None
+    matrix, primaries, transfer = tags
+    said = [_PLAIN.get(primaries, primaries) if primaries != "unknown" else "no primaries",
+            _PLAIN.get(transfer, transfer) if transfer != "unknown" else "no transfer"]
+    if matrix != "bt2020nc":
+        said.append(f"{matrix} matrix")
+    return (f"This video is tagged {', '.join(said)}, not BT.2020 PQ. cm_analyze reads the tag, so Analyse may "
+            f"measure it wrongly. Make the ProRes tagged BT.2020 (PQ).")
+
+
+def video_colour_note(ffmpeg, video) -> str | None:
+    """colour_note for the video, read with ffmpeg."""
+    return colour_note(colour_tags(_probe(ffmpeg, video)))
 
 
 def letterbox(width: int, height: int, image_aspect: float) -> tuple[int, int, int, int]:

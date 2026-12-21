@@ -61,6 +61,8 @@ function showFilm() {
   $("facts").innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   $("problems").hidden = !film.problems.length;
   $("problems").textContent = "Structure problems:\n" + film.problems.join("\n");
+  $("colour-note").hidden = !film.colour_note;
+  $("colour-note").textContent = film.colour_note || "";
   showSaveState(film);
   showCropped();
   drawRows();

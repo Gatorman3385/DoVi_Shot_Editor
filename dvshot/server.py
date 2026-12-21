@@ -38,7 +38,7 @@ from xml.etree import ElementTree as ET
 from .dvxml import COLOURS, NS_402, TRIM_NAMES, DvXml, DvXmlError, Shot
 from .analyse import (PIECE_FRAMES, TUNINGS, command as analyse_command, crop as crop_piece,
                       even_bars, letterbox,
-                      crop_command, find_cm_analyze, run as run_analysis, video_size)
+                      crop_command, find_cm_analyze, run as run_analysis, video_colour_note, video_size)
 from .film import film_data, shot_data
 from . import __version__, cache, cropped, diag, newfilm, plainpath, project, rpu, settings
 from .newfilm import NEW_FILM_NOTE, NewFilmError
@@ -683,6 +683,7 @@ class Editor:
             data = film_data(self.doc, self.xml_path.name, self.original, base, self.needs)
             data["video"] = self.previewer.video.name if self.previewer else None
             data["video_size"] = self._video_size()
+            data["colour_note"] = self._colour_note()
             data["size_chosen"] = self.previewer is None and self.chosen_size is not None
             data["cropped"] = self._crop_state()
             for shot, info in zip(self.doc.shots, data["shots"]):
@@ -714,6 +715,17 @@ class Editor:
             except PreviewError:
                 return None
         return self._size
+
+    def _colour_note(self):
+        """The warning when the video is not tagged BT.2020 PQ (read once), else None."""
+        if self.previewer is None:
+            return None
+        if not hasattr(self, "_colour"):
+            try:
+                self._colour = video_colour_note(self.previewer.ffmpeg, self.previewer.video)
+            except OSError:
+                return None
+        return self._colour
 
     def _first(self, shot) -> Shot:
         """What this shot is compared with and reset to."""

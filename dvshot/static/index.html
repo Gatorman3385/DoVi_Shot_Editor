@@ -24,6 +24,7 @@
   </div>
   <dl id="facts"></dl>
   <p id="problems" hidden></p>
+  <p id="colour-note" class="warn" hidden></p>
   <p id="save-result" hidden></p>
 </header>
 
@@ -236,7 +237,7 @@
     <h3>No Dolby Vision XML for this video</h3>
     <p>madVR can find its shots, and the editor makes a new film from them: every shot then waits for Analyse.
       <b>These cuts are made automatically. Check them; some will need moving, adding or removing.</b></p>
-    <label class="path-row"><span>Mastering display</span><select id="new-film-mastering"></select></label>
+    <div class="path-row"><label for="new-film-mastering">Mastering display</label><select id="new-film-mastering"></select></div>
     <p id="new-film-from" class="muted path-note"></p>
     <p class="muted small">Writes <span id="new-film-xml"></span> and madVR's <span id="new-film-meas"></span> beside the video.</p>
     <progress id="new-film-bar" max="100" value="0" hidden></progress>
@@ -281,11 +282,11 @@
   <label class="path-row"><span>Folder</span><input id="cache-folder" type="text" spellcheck="false"><button id="browse-cache" type="button">Browse</button></label>
   <p class="small"><span id="cache-size" class="muted">...</span> <button id="cache-clear-unused" type="button" title="Only videos that are gone or have changed">Clear unused</button> <button id="cache-clear-all" type="button" title="Every film but the open one">Clear all</button> <button id="cache-use-default" type="button">Use the default folder</button></p>
   <h3>Page</h3>
-  <label class="path-row"><span>Interface size</span><select id="ui-scale">
+  <div class="path-row"><label for="ui-scale">Interface size</label><select id="ui-scale">
     <option value="auto">Automatic: fit the window</option><option value="0.75">75 %</option><option value="0.8">80 %</option><option value="0.9">90 %</option>
     <option value="1">100 %</option><option value="1.1">110 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option>
-    <option value="1.75">175 %</option><option value="2">200 %</option></select><span></span></label>
-  <label class="path-row" title="Where the editor opens. Edge and Chrome show the picture as HDR"><span>Browser</span><select id="browser-choice"></select><span></span></label>
+    <option value="1.75">175 %</option><option value="2">200 %</option></select><span></span></div>
+  <div class="path-row" title="Where the editor opens. Edge and Chrome show the picture as HDR"><label for="browser-choice">Browser</label><select id="browser-choice"></select><span></span></div>
   <label id="browser-program-row" class="path-row" hidden><span>Program</span><input id="browser-program" type="text" spellcheck="false"><button id="browse-browser" type="button">Browse</button></label>
   <label class="check-row"><input id="tooltips" type="checkbox"> Show tooltips</label>
   <label class="check-row" title="Saves unsaved edits before the editor quits by itself"><input id="autosave" type="checkbox"> Auto-save project when idle</label>

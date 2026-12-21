@@ -76,6 +76,7 @@ body.moving .panel-head h2[draggable] { pointer-events: auto; }
 #facts dt { color: var(--muted); }
 #facts dd { margin: 0; font-variant-numeric: tabular-nums; }
 #problems { margin: 10px 0 0; color: var(--accent); white-space: pre-line; }
+#colour-note { margin: 10px 0 0; }
 .panel-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; flex-wrap: wrap; }
 .legend i { display: inline-block; width: 12px; height: 3px; margin: 0 4px 3px 10px; }
 .legend .max { background: var(--max); } .legend .avg { background: var(--avg); } .legend .min { background: var(--min); }
@@ -214,7 +215,7 @@ button:disabled { opacity: .45; cursor: default; }
 dialog { width: min(760px, 92vw); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
 #analyse-dialog { width: min(420px, 92vw); }
 #cropped-dialog { width: min(560px, 92vw); }
-.cropped-choice { display: block; margin: 8px 0; }
+.cropped-choice { display: block; margin: 8px 0; width: fit-content; }
 #cropped-bars { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0 0 8px 24px; }
 #cropped-bars label[hidden] { display: none; }
 #cropped-bars input { width: 5em; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; }
@@ -242,7 +243,7 @@ dialog h3 { font-size: 12px; color: var(--muted); margin: 16px 0 4px; text-trans
 /* a note under a row, lined up with its box: on its own line, so it never runs
    over the box (Mastering display) */
 .path-note { margin: -4px 0 8px calc(11em + 8px); }
-.check-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.check-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; width: fit-content; }
 .check-row .check-row { margin: 0; }
 #about { margin-top: 16px; }
 .path-row input { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
