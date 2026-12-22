@@ -9,9 +9,11 @@ analyse, and trim (L8).
 Starting from an HDR10 video alone, the cuts are found with madVR and need
 checking.
 
-Early build. It runs as a local page in your browser, served by Python on
-127.0.0.1 only. Nothing is installed or sent anywhere. No Dolby software is
-included; it calls Dolby's tools where you have them.
+Early build, questions and feedback are welcome in the
+[Doom9 thread](https://forum.doom9.org/showthread.php?t=187270). It runs as a local
+page in your browser, served by Python on 127.0.0.1 only. Nothing is installed
+or sent anywhere. No Dolby software is included; it calls Dolby's tools where
+you have them.
 
 This is an unofficial project, not made or endorsed by Dolby. Dolby and Dolby
 Vision are trademarks of Dolby Laboratories. Dolby's tools have to be downloaded
@@ -237,15 +239,15 @@ everything smaller, down to 75 %, when the browser window is under about 1900 x
 
 ## When something goes wrong
 
-Open an issue here on GitHub, and say which version (**Settings** shows it). A
-report helps:
+Open an issue here on GitHub, or post in the [Doom9 thread](https://forum.doom9.org/showthread.php?t=187270),
+and say which version (**Settings** shows it). A report helps:
 
 1. Tick **Enable logging** in **Settings**, and **Save**. It is off until then,
    and nothing is gathered while it is off.
 2. Do the thing that went wrong again.
 3. **Settings**, **Save a report**: a text file, saved by the browser (normally
-   to Downloads). Film names, folders, your name and the PC's name are left out,
-   but read it before you post it, issues are public.
+   to Downloads). File and folder names, your name and the PC's name are left out,
+   but read it before you post it, issues and forum posts are public.
 
 This log is not the start-up log above. It stays on this PC (about 2 MB at
 most); **Delete the log** removes it.
