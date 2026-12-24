@@ -90,7 +90,7 @@ function showTrims() {
   wait.hidden = !shot.trims_locked && !shot.needs_analysis;
   wait.className = shot.trims_locked ? "locked" : "muted";
   wait.textContent = shot.trims_locked ? film.lock_note
-    : "This shot waits for Analyse. Trims made now are judged on its old analysis; re-analysing keeps your trims but changes the picture under them.";
+    : "This shot waits for Analyse. Trims made now are judged on its old analysis; re-analysing keeps trims made here (not those the file came with) but changes the picture under them.";
   const own = shot.own_frames[target];                 // a change on the shot does not reach these
   $("trims-own").hidden = !own;
   $("trims-own").textContent = own ? `${own} of this shot's ${shot.duration} frames have their own trims from the file. Trims set here do not reach them.` : "";
@@ -132,7 +132,7 @@ async function sendTrim() {
 function applyReply(data) {
   film.shots[data.shot.n - 1] = data.shot;
   showSaveState(data);
-  drawRows(); drawGraph(); updateStrip(false); drawFilmBar(); refreshThumb(data.shot.n - 1);
+  drawRows(); drawGraph(); updateStrip(false); drawFilmBar();
   if (selected === data.shot.n - 1) {
     drawDetail();
     $("l1-min").textContent = data.shot.pq[0].toFixed(3);
@@ -171,8 +171,9 @@ $("save").addEventListener("click", async () => {
     const bad = data.validation.ok === false || (data.rpu && data.rpu.ok === false);
     note.className = bad ? "bad" : "good";
     note.textContent = `Saved to ${data.path}  -  ${data.validation.message}` +
+      (data.l2 ? `  -  ${data.l2.message}` : "") +
       (data.rpu ? `  -  ${data.rpu.message}` : "") + (data.note ? `  -  ${data.note}` : "");
-    if (!bad && (data.note || (data.rpu && data.rpu.ok === null))) note.className = "warn";
+    if (!bad && (data.note || (data.rpu && data.rpu.ok === null) || (data.l2 && !data.l2.ok))) note.className = "warn";
   } catch (error) {
     note.className = "bad";
     note.textContent = "Not saved: " + error.message;

@@ -144,7 +144,7 @@ function drawDetail() {
       <tr><td>PQ</td>${s.pq.map((v) => `<td>${v.toFixed(4)}</td>`).join("")}</tr>
       <tr><td>analysis (L1)</td>${s.l1.map((v) => `<td>${v.toFixed(4)}</td>`).join("")}</tr>
       <tr><td>offset (L3)</td>${s.l3.map((v) => `<td>${v.toFixed(4)}</td>`).join("")}</tr></table>
-    <h3>L2 trims, as stored (read only for now)</h3>
+    <h3>L2 trims, as stored (Export updates them to match the L8 trims when those change)</h3>
     <table>${trims || '<tr><td class="muted">none</td></tr>'}</table>
     <h3>L8 trims</h3>
     <div class="muted">${s.l8_targets.length ? "present for target ids " + s.l8_targets.join(", ") : "none on this shot"}</div>`;
@@ -298,14 +298,12 @@ $("picture-box").addEventListener("keydown", (event) => {
 // for the shots scrolled into view, and never ahead of the big picture.
 let thumbWatcher = null;
 const thumbAsking = new Set();      // shots whose thumbnail has been asked for and not yet arrived
-const thumbTimers = {};
 const picked = new Set();           // shots picked for a cut action (Ctrl or Shift + click adds to it)
 let stripVersion = 0;               // goes up when the strip is drawn again: older thumbnail answers are dropped
 
 function drawStrip() {
   stripVersion += 1;
   thumbAsking.clear();
-  Object.values(thumbTimers).forEach(clearTimeout);
   if (thumbWatcher) thumbWatcher.disconnect();
   $("strip").querySelectorAll("img[src]").forEach((image) => URL.revokeObjectURL(image.src));
   $("strip").innerHTML = film.shots.map((s) => `
@@ -387,12 +385,6 @@ async function askThumb(index, version = stripVersion) {
   } catch (error) { /* the strip simply keeps its empty box */ }
   if (version !== stripVersion) return;
   if (again) setTimeout(() => askThumb(index, version), 400); else thumbAsking.delete(index);
-}
-
-// After an edit the shot's thumbnail is re-made, once the sliders have rested.
-function refreshThumb(index) {
-  clearTimeout(thumbTimers[index]);
-  thumbTimers[index] = setTimeout(() => wantThumb(index), 1200);
 }
 
 // "Clear thumbnails": the saved ones are removed and made again from scratch.

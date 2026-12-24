@@ -150,15 +150,23 @@ class Shot(_View):
         return sum(any(one.get("level") == "3" or one.get("level") == "8" and one.findtext(self._q("TID")) == str(tid)
                        for one in node.iterfind(level)) for node in self.element.iterfind(self._q("Frame")))
 
-    def drop_frame_analysis(self, targets) -> None:
+    def has_frame_trims(self) -> bool:
+        """Whether any of the shot's <Frame>s has a Level 8 of its own."""
+        level = self._q("PluginNode/DVDynamicData") + "/*"
+        return any(one.get("level") == "8" for node in self.element.iterfind(self._q("Frame"))
+                   for one in node.iterfind(level))
+
+    def drop_frame_analysis(self, targets, trims: bool = False) -> None:
         """Take Level 1, Level 3 and these targets' Level 2 out of the shot's
-        <Frame>s, for a new analysis of the whole shot. Trims (Level 8) stay."""
+        <Frame>s, for a new analysis of the whole shot; with trims=True their
+        Level 8 too (frame trims come only from the file: made on its analysis)."""
         keep = []
         for number, node in self.take_frames():
             levels = node.find(self._q("PluginNode/DVDynamicData"))
             for level in list(levels):
                 tid = level.findtext(self._q("TID"))
-                if level.get("level") in ("1", "3") or level.get("level") == "2" and int(tid) in targets:
+                if (level.get("level") in ("1", "3") or level.get("level") == "2" and int(tid) in targets
+                        or trims and level.get("level") == "8"):
                     levels.remove(level)
             if len(levels):
                 keep.append((number, node))

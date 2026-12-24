@@ -148,6 +148,27 @@ def cm40_to_402(raw: bytes, metafier) -> tuple[bytes, str]:
     return text, note
 
 
+def l2_from_l8(text: str, metafier) -> list[tuple[int, dict[int, tuple[float, ...]]]]:
+    """Every shot's L2 (the CM v2.9 trims) as metafier works it out from the L8
+    trims in this 4.0.2 XML (--update-cm29-metadata), as Resolve does when a trim
+    is changed: per shot, in order, its first frame and target id -> nine numbers.
+    metafier does it for every shot; the caller takes what it needs. Raises
+    DvXmlError with metafier's reason when it refuses."""
+    from .dvxml import DvXml
+    with tempfile.TemporaryDirectory(prefix="dvshot_l2_", dir=plainpath.temp_root()) as work:
+        source, made = Path(work) / "source.xml", Path(work) / "made.xml"
+        source.write_text(text, encoding="utf-8", newline="")
+        run = diag.Run(metafier)
+        result = subprocess.run([str(metafier), "--update-cm29-metadata", "-o", str(made), str(source)],
+                                capture_output=True, text=True, errors="replace", creationflags=NO_WINDOW)
+        output = result.stdout + result.stderr
+        run.end(result.returncode, output)
+        if result.returncode != 0 or not made.is_file():
+            raise DvXmlError(f"metafier refuses this metadata: {_reason(output)}")
+        doc = DvXml.from_text(made.read_text(encoding="utf-8"))
+    return [(shot.start, {tid: shot.l2(tid) for tid in shot.targets}) for shot in doc.shots]
+
+
 def _within_limits(character: list[str]) -> list[str]:
     """Level 1 (min, average, max) within the CM v4.0 limits; sound values stay as written."""
     low, average, high = character

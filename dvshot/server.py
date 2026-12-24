@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-import hashlib
 import json
 import os
 import re
@@ -39,11 +38,12 @@ from .dvxml import COLOURS, NS_402, TRIM_NAMES, DvXml, DvXmlError, Shot
 from .analyse import (PIECE_FRAMES, TUNINGS, command as analyse_command, crop as crop_piece,
                       even_bars, letterbox,
                       crop_command, find_cm_analyze, run as run_analysis, video_colour_note, video_size)
+from .convert import l2_from_l8
 from .film import film_data, shot_data
 from . import __version__, cache, cropped, diag, newfilm, plainpath, project, rpu, settings
 from .newfilm import NEW_FILM_NOTE, NewFilmError
 from .project import ProjectError
-from .preview import LEVEL5 as LEVEL5_TEXT, NO_WINDOW, PreviewError, Previewer, hdr_png_options, usable_cores
+from .preview import NO_WINDOW, PreviewError, Previewer, hdr_png_options, usable_cores
 from .settings import SettingsError
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -52,6 +52,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 
 
 KEEP_UNDO = 100
+NO_TRIM = {**{name: 0.0 for name in TRIM_NAMES}, "saturation": [0.0] * 6, "hue": [0.0] * 6}   # Shot.trims() of an untrimmed target
 
 
 class BadRequest(Exception):
@@ -66,12 +67,16 @@ def _number(value, name: str) -> float:
     return float(value)
 
 
+THUMB_KEY = "opened"
+
+
 def thumb_signature(shot: Shot) -> str:
-    """What a shot's thumbnail depends on: its metadata without Level 5,
-    which thumbnails do not apply (preview.thumb_metadata), so a blanking
-    edit keeps the thumbnail. Whitespace between tags does not count."""
-    text = re.sub(r">\s+<", "><", LEVEL5_TEXT.sub("", ET.tostring(shot.element, encoding="unicode")))
-    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+    """What a shot's thumbnail depends on besides its first frame and the
+    target: nothing. Thumbnails are made from the XML as opened (ThumbMaker),
+    so trims, Analyse and blanking never make them again; only a new first
+    frame (a cut) does: they are there to find shots by. The cache folder is
+    one per video."""
+    return THUMB_KEY
 
 
 class RunCount:
@@ -236,7 +241,8 @@ class ThumbMaker(threading.Thread):
                     break                              # it was made meanwhile: nothing to do
             if centre is None and not picked:
                 self.filled = True
-            text = self.editor._picture_text() if picked else ""
+            # the film as opened: an edit or Analyse never shows in a thumbnail
+            text = self.editor._picture_text(self.editor._original_text) if picked else ""
         with self.guard:
             self.asked = [i for i in self.asked if i not in picked]
             self.making |= set(picked)
@@ -521,11 +527,13 @@ class Editor:
         add, take = (then["removed"] if then else [0] * 4), (now["removed"] if now else [0] * 4)
         return lambda bars: [max(bar + a - b, 0) for bar, a, b in zip(bars, add, take)]
 
-    def _picture_text(self) -> str:
-        """The metadata for the pictures cm_offline makes. For a cropped video
+    def _picture_text(self, text: str | None = None) -> str:
+        """The metadata for the pictures cm_offline makes: `text`, else the
+        current film. For a cropped video
         its frame is the video itself, whatever the export is for: with the
         full frame's shape thumbnails came out stretched."""
-        text = self.doc.to_text()
+        if text is None:
+            text = self.doc.to_text()
         if not self.cropped:
             return text
         size = self._video_size()
@@ -1027,6 +1035,7 @@ class Editor:
                                  "copy the XML to a local folder and open it from there.")
             stem = source.stem[:-7] if source.stem.endswith(".edited") else source.stem
             out = source.with_name(stem + ".edited.xml")
+            l2 = self._l2_from_trims()
 
             def write_xml() -> None:
                 self.doc.save(out)
@@ -1065,7 +1074,56 @@ class Editor:
             note = (f"{waiting} shot{'s' if waiting != 1 else ''} whose cuts changed still "
                     f"{'have' if waiting != 1 else 'has'} a stand-in analysis: use Analyse before delivering this file."
                     if waiting else "")
-            return {"path": str(out), "validation": validate(out), "rpu": made, "note": note, **self.state()}
+            return {"path": str(out), "validation": validate(out), "rpu": made, "note": note, "l2": l2, **self.state()}
+
+    def _trims_changed(self) -> list[int]:
+        """Shots whose L2 no longer goes with their trims: their L8 changed here,
+        or they have trims and their L2 or L3 changed here (Analyse writes L2 as if
+        there were none). A shot whose trims and levels are as opened keeps its
+        L2, so an untouched file is saved as it was."""
+        opened = {shot.uid: shot for shot in self.original.shots}
+        targets = sorted(self.target_ids)
+
+        def levels(shot):
+            return ({tid: shot.trims(tid) for tid in targets}, {tid: shot.l2(tid) for tid in shot.targets}, shot.l3)
+        changed = []
+        for index, shot in enumerate(self.doc.shots):
+            l8, *l2_l3 = levels(shot)
+            trimmed = any(any(value != 0 for value in (v if isinstance(v, list) else [v]))
+                          for trims in l8.values() for v in trims.values())
+            was = opened.get(shot.uid)
+            if was is None:
+                if trimmed:
+                    changed.append(index)
+                continue
+            was_l8, *was_l2_l3 = levels(was)
+            if l8 != was_l8 or (trimmed and l2_l3 != was_l2_l3):
+                changed.append(index)
+        return changed
+
+    def _l2_from_trims(self) -> dict | None:
+        """Before Export: the L2 (CM v2.9 trims) of the shots whose trims changed,
+        made again from their L8 by metafier, as Resolve does when a trim is
+        changed. metafier works out every shot's; only those shots take theirs.
+        None when no shot needs it; else what the page reports."""
+        changed = self._trims_changed()
+        if not changed:
+            return None
+        metafier = settings.tool("metafier")
+        if metafier is None:
+            return {"ok": None, "message": "L2 not updated: " + settings.missing("metafier")}
+        try:
+            made = l2_from_l8(self.doc.to_text(), metafier)
+        except (DvXmlError, OSError) as error:
+            return {"ok": False, "message": f"L2 not updated: {error}"}
+        shots = self.doc.shots
+        if [start for start, _ in made] != [shot.start for shot in shots]:
+            return {"ok": False, "message": "L2 not updated: metafier's shots are not the film's"}
+        for index in changed:
+            for tid, values in made[index][1].items():
+                shots[index].put_l2(tid, values)
+        count = len(changed)
+        return {"ok": True, "message": f"L2 updated to match the trims on {count} shot{'s' if count != 1 else ''}"}
 
     def _kept_beside(self) -> list:
         """Per shot, what Save keeps in <xml>.blanking.json (only shots with something to keep)."""
@@ -1256,8 +1314,10 @@ class Editor:
     def analyse(self, body: dict) -> dict:
         """Measure again, with cm_analyze, the shots that wait for it, or with
         {"shots": [53, 54]} those shots (to analyse at another tuning). Their
-        Level 1, Level 2 and Level 3 are replaced by the new analysis; the
-        user's own Level 8 trims stay. One Undo step."""
+        Level 1, Level 2 and Level 3 are replaced by the new analysis. Trims
+        made here stay; trims the shot came with (as opened, or as last analysed
+        here: the same as its base) go, as Resolve drops an imported XML's trims
+        on Analyse: they were made on another analysis. One Undo step."""
         tuning, numbers = body.get("tuning", 1), body.get("shots")
         if isinstance(tuning, bool) or tuning not in TUNINGS:
             raise BadRequest("tuning must be one of " + ", ".join(str(t) for t in TUNINGS))
@@ -1349,20 +1409,26 @@ class Editor:
             finally:
                 ahead.shutdown(wait=True)                     # a crop still running ends before the folder goes
             with self.lock:
-                before, applied = self._snapshot(), 0
+                before, applied, dropped = self._snapshot(), 0, 0
                 for shot in self.doc.shots:
                     new = measured.get((shot.start, shot.duration))
                     if shot.uid not in chosen or new is None:
                         continue                              # its cuts changed again meanwhile
                     base = Shot(copy.deepcopy(self.base[shot.uid]), NS_402)
+                    came_with = [tid for tid in sorted(self.target_ids)
+                                 if shot.trims(tid) != NO_TRIM and shot.trims(tid) == base.trims(tid)]
+                    frame_trims = shot.has_frame_trims()
                     for target in (shot, base):
+                        for tid in came_with:
+                            target.set_trims(tid, **NO_TRIM)
                         target.l1 = new.l1
                         if target.levels(3) and new.levels(3):
                             target.l3 = new.l3
                         for tid in sorted(self.target_ids):        # a target added on opening gets its L2 here
                             if tid in new.targets:
                                 target.put_l2(tid, new.l2(tid))
-                        target.drop_frame_analysis(new.targets)
+                        target.drop_frame_analysis(new.targets, trims=True)
+                    dropped += bool(came_with or frame_trims)
                     base.start, base.duration = shot.start, shot.duration
                     self.base[shot.uid] = base.element
                     self.needs.discard(shot.uid)
@@ -1378,7 +1444,7 @@ class Editor:
                     self.last_key = None
                     if self.thumbs:
                         self.thumbs.reorder()
-                return {**self.film(), "analysed": applied, "tuning": TUNINGS[tuning]}
+                return {**self.film(), "analysed": applied, "tuning": TUNINGS[tuning], "trims_dropped": dropped}
         finally:
             self.analysis = {"running": False, "done": 0, "total": 0}
             shutil.rmtree(work, ignore_errors=True)

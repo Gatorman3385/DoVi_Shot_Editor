@@ -132,7 +132,7 @@ function sureOfAll() {
   const count = film.shots.length, tuning = $("tuning").selectedOptions[0].textContent;
   return confirm(`Analyse all ${count} shots again at ${tuning}?
 
-Every shot's L1, L2 and L3 are replaced; your L8 trims stay. ` +
+Every shot's L1, L2 and L3 are replaced; L8 trims made here stay, those the file came with go. ` +
                  "This can take a long time. Undo brings the old analysis back.");
 }
 $("analyse").addEventListener("click", () => {
@@ -165,7 +165,8 @@ async function runAnalyse(shots, label) {
                                                    : { tuning: Number($("tuning").value) });
     analysing = false;
     applyFilm(data, selected === null ? 1 : selected + 1);
-    cutState(`${data.analysed} shot${data.analysed === 1 ? "" : "s"} analysed (${data.tuning}) in ${minSec((Date.now() - started) / 1000)}`);
+    cutState(`${data.analysed} shot${data.analysed === 1 ? "" : "s"} analysed (${data.tuning}) in ${minSec((Date.now() - started) / 1000)}` +
+             (data.trims_dropped ? `; the trims the file came with were taken off ${data.trims_dropped} shot${data.trims_dropped === 1 ? "" : "s"}` : ""));
   } catch (error) {
     analysing = false;
     cutState("not analysed: " + error.message);

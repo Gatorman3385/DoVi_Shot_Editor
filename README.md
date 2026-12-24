@@ -183,8 +183,9 @@ when shots that do not wait for Analyse have no L2 for them yet.
   **all**.
 - **Analyse**: re-measures the waiting shots with `cm_analyze` at the chosen
   tuning (`cm_analyze`'s own setting), inside each shot's blanking. With none
-  waiting it takes the picked shots, to analyse them again at another tuning
-  (L8 trims stay). **Analyse all**, or **Analyse** with every shot picked, does
+  waiting it takes the picked shots, to analyse them again at another tuning.
+  Trims made here stay; trims the shot came with in the file go, as in
+  Resolve, since they were made on another analysis. **Analyse all**, or **Analyse** with every shot picked, does
   the whole film after asking; one Undo step. Each shot's detail shows the
   tuning it was analysed with in this session; the XML does not record it.
 - **Blanking (L5)**: Top / Right / Bottom / Left in video pixels, as in Resolve;
@@ -207,7 +208,9 @@ when shots that do not wait for Analyse have no L2 for them yet.
   written. An opened `Film.edited.xml` is saved back to itself. Exporting from
   the original film replaces an earlier `Film.edited.xml` if there is one. It
   writes:
-  - `Film.edited.xml`, checked with `metafier`;
+  - `Film.edited.xml`, checked with `metafier`. A shot whose trims changed
+    here gets its L2 (the CM v2.9 trims) updated to match them by
+    `metafier --update-cm29-metadata`, as Resolve does; other shots keep theirs;
   - `Film.edited.blanking.json`, what the XML cannot hold: each shot's exact
     edges, which shots wait for Analyse, the crop each was measured on.
     **Open** reads it back, only with the XML it was saved with;
@@ -284,7 +287,8 @@ centered from it, and where a shot has side bars too, `dovi_meta` and
 
 Pictures are cached; thumbnails are kept on disk, in
 `%LOCALAPPDATA%\dvshot\thumbs` unless **Settings** says otherwise (it shows
-their size and can clear them).
+their size and can clear them). Thumbnails show each shot as the film was
+opened: trims and Analyse show in the big picture, not in the thumbnails.
 
 ## Credits
 
