@@ -41,7 +41,7 @@ from Dolby, under their own terms.
 
 - Python: [python.org](https://www.python.org/downloads/).
 - Dolby's tools: from
-  [Dolby](https://customer.dolby.com/content-creation-and-delivery/dolby-vision-professional-tools),
+  [Dolby](https://customer.dolby.com/content-creation-and-delivery/dolby-vision-professional-tools-v564),
   free, with a Dolby account.
 - dovi_tool: [releases](https://github.com/quietvoid/dovi_tool/releases), the
   `x86_64-pc-windows-msvc` zip.
